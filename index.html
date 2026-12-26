@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#eef0ef" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2300573f'/><rect x='7' y='7' width='18' height='18' rx='3' fill='%23ffc80a'/></svg>" />
+    <title>letterfall</title>
+  </head>
+  <body>
+    <header>
+      <h1>letterfall</h1>
+      <div class="actions">
+        <button id="restart" type="button">Start over</button>
+        <button id="pause" type="button">Pause</button>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <div class="slot">
+          <span>Next</span>
+          <canvas id="next"></canvas>
+        </div>
+        <dl>
+          <div><dt>Score</dt><dd id="score">0</dd></div>
+          <div><dt>Lines</dt><dd id="lines">0</dd></div>
+          <div><dt>Level</dt><dd id="level">1</dd></div>
+        </dl>
+      </aside>
+      <div id="stage">
+        <div id="well">
+          <canvas id="board" aria-label="Game board"></canvas>
+          <div id="overlay" hidden>
+            <p id="message"></p>
+            <button id="resume" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <p class="keys">← → move, ↓ soft drop, space hard drop, ↑ X Z turn, P pause</p>
+      <p class="touch">Drag to move, tap to turn, flick down to drop</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

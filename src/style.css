@@ -1,0 +1,81 @@
+:root {
+  --page: #eef0ef;
+  --ink: #000;
+  --green: #00573f;
+  --yellow: #ffc80a;
+  font-family: Jost, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 860px);
+  margin: 0 auto;
+  padding: 12px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+header { display: flex; justify-content: space-between; align-items: center; }
+.actions { display: flex; gap: 8px; }
+h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1; }
+button {
+  font: inherit;
+  font-weight: 500;
+  color: #fff;
+  background: var(--green);
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+main { flex: 1; min-height: 0; display: flex; gap: 16px; }
+aside { width: 84px; display: flex; flex-direction: column; gap: 16px; }
+.slot { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.slot canvas { display: block; width: 56px; height: 56px; }
+.slot canvas { margin: 6px; }
+dl { display: flex; flex-direction: column; gap: 8px; }
+dd { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#stage { flex: 1; min-width: 0; min-height: 0; display: flex; justify-content: center; }
+#well { position: relative; align-self: flex-start; }
+#board { display: block; border-radius: 6px; touch-action: none; }
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+  color: #fff;
+  background: rgb(0 40 29 / 0.88);
+  border-radius: 6px;
+  font-size: 1.5rem;
+}
+#overlay[hidden] { display: none; }
+#overlay button { background: var(--yellow); color: var(--ink); }
+footer { font-size: 0.85rem; text-align: center; }
+.touch { display: none; }
+@media (pointer: coarse) {
+  .keys { display: none; }
+  .touch { display: block; }
+}
+@media (max-width: 480px) {
+  main { flex-direction: column; gap: 8px; }
+  aside { width: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
+  .slot { flex-direction: row; align-items: center; }
+  .slot canvas { width: 40px; height: 40px; }
+  .slot canvas { margin: 0; }
+  dl { flex-direction: row; gap: 12px; }
+  dd { font-size: 1.2rem; }
+  dt { font-size: 0.8rem; }
+}
