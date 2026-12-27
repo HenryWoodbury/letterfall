@@ -1,4 +1,4 @@
-import type { Rng } from './rng';
+import { pick, type Rng } from './rng';
 
 export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const VOWELS = 'AEIOU';
@@ -25,5 +25,5 @@ export const dealLetter: LetterSource = (rng, recent, keyword, inPlay = '') => {
   const vowels = free.filter((l) => VOWELS.includes(l));
   const consonants = free.filter((l) => !VOWELS.includes(l));
   const pool = vowels.length > 0 && rng() < VOWEL_SHARE ? vowels : consonants;
-  return pool[Math.floor(rng() * pool.length)]!;
+  return pick(rng, pool)!;
 };

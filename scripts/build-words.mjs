@@ -3,20 +3,19 @@ import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const source = 'node_modules/wordlist-english';
 const tiers = [10, 20, 35, 40, 50, 55, 60];
-const words = new Set();
-for (const list of ['english', 'american']) {
-  for (const tier of tiers) {
-    for (const word of JSON.parse(readFileSync(`${source}/${list}-words-${tier}.json`))) {
-      if (/^[a-z]{3,10}$/.test(word)) words.add(word);
-    }
-  }
-}
-writeFileSync('src/dictionaries/english.txt', [...words].sort().join('\n') + '\n');
+const load = (list, tier) => JSON.parse(readFileSync(`${source}/${list}-words-${tier}.json`));
+const save = (name, list) => writeFileSync(`src/dictionaries/${name}`, list.sort().join('\n') + '\n');
+
+const words = new Set(
+  ['english', 'american']
+    .flatMap((list) => tiers.flatMap((tier) => load(list, tier)))
+    .filter((word) => /^[a-z]{3,10}$/.test(word)),
+);
+save('english.txt', [...words]);
 copyFileSync(`${source}/Copyright`, 'src/dictionaries/english.LICENSE');
 console.log(`${words.size} words`);
 
-// Keywords are common words with one position that every shorter word inside covers, so
-// filling that position last completes the keyword before anything else clears.
+// A keyword has a letter that, landing last, completes it before any word inside clears.
 function canBeFinished(word) {
   let first = 0;
   let last = word.length - 1;
@@ -38,13 +37,11 @@ const unfit = new Set(
   murder killed killing killer suicide sexual sexually penis vagina orgasm raping rapist`.split(/\s+/),
 );
 
-const common = [10, 20].flatMap((tier) =>
-  JSON.parse(readFileSync(`${source}/english-words-${tier}.json`)),
-);
+const common = [10, 20].flatMap((tier) => load('english', tier));
 const keywords = [...new Set(common)].filter(
-  (w) => /^[a-z]{3,10}$/.test(w) && words.has(w) && !unfit.has(w) && canBeFinished(w),
+  (w) => words.has(w) && !unfit.has(w) && canBeFinished(w),
 );
-writeFileSync('src/dictionaries/english-keywords.txt', keywords.sort().join('\n') + '\n');
+save('english-keywords.txt', keywords);
 for (let n = 3; n <= 10; n++) {
   console.log(`${n} letters: ${keywords.filter((w) => w.length === n).length} keywords`);
 }

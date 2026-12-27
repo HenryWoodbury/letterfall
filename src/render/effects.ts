@@ -1,16 +1,25 @@
+import { columnOf, rowOf } from '../core/board';
 import { COLS, ROWS } from '../core/config';
+import { pick } from '../core/rng';
+import { COLOR } from './palette';
 
 const SWEEP_MS = 800;
 const BAND_TILES = 7;
 const SMILEY_MS = 1100;
 const SMILEY_STAGGER_MS = 30;
 const SMILEY_COUNT = 18;
-// Stars start as the first faces begin to fade and outlast the last one.
-const STAR_START_MS = SMILEY_MS * 0.6;
+// Faces fade over the rest of their life from this point, as the stars start.
+const SMILEY_FADE_FROM = 0.6;
+const STAR_START_MS = SMILEY_MS * SMILEY_FADE_FROM;
 const STAR_SPREAD_MS = 700;
 const STAR_MS = 450;
 const STAR_COUNT = 40;
-export const EFFECT_MS = STAR_START_MS + STAR_SPREAD_MS + STAR_MS;
+// Until the last of the sweep, faces and stars has gone.
+export const EFFECT_MS = Math.max(
+  SWEEP_MS,
+  (SMILEY_COUNT - 1) * SMILEY_STAGGER_MS + SMILEY_MS,
+  STAR_START_MS + STAR_SPREAD_MS + STAR_MS,
+);
 
 // Red to violet, fading in and out at the edges of the band.
 const STOPS = [0, 30, 55, 130, 205, 250, 290].map(
@@ -50,14 +59,14 @@ export function drawSweep(ctx: CanvasRenderingContext2D, size: number, elapsed: 
 }
 
 function drawSmiley(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number) {
-  ctx.fillStyle = '#ffc80a';
-  ctx.strokeStyle = '#000000';
+  ctx.fillStyle = COLOR.yellow;
+  ctx.strokeStyle = COLOR.ink;
   ctx.lineWidth = Math.max(1, radius * 0.12);
   ctx.beginPath();
   ctx.arc(cx, cy, radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#000000';
+  ctx.fillStyle = COLOR.ink;
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.arc(cx + side * radius * 0.35, cy - radius * 0.25, radius * 0.13, 0, Math.PI * 2);
@@ -74,9 +83,9 @@ export function drawSmileys(ctx: CanvasRenderingContext2D, size: number, effects
     const t = (effects.elapsed - n * SMILEY_STAGGER_MS) / SMILEY_MS;
     if (t <= 0 || t >= 1) return;
     const grow = Math.min(1, t / 0.2);
-    ctx.globalAlpha = Math.min(1, (1 - t) / 0.4);
-    const x = (index % COLS) + 0.5;
-    const y = Math.floor(index / COLS) + 0.5;
+    ctx.globalAlpha = Math.min(1, (1 - t) / (1 - SMILEY_FADE_FROM));
+    const x = columnOf(index) + 0.5;
+    const y = rowOf(index) + 0.5;
     drawSmiley(ctx, x * size, y * size, size * 0.4 * grow);
   });
   ctx.globalAlpha = 1;
@@ -95,12 +104,12 @@ function drawStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius:
 
 // Each star swells and shrinks once.
 export function drawStars(ctx: CanvasRenderingContext2D, size: number, effects: Effects) {
-  ctx.shadowColor = '#fff3a0';
+  ctx.shadowColor = COLOR.glow;
   ctx.shadowBlur = size * 0.25;
   effects.stars.forEach((star, n) => {
     const t = (effects.elapsed - STAR_START_MS - star.delay) / STAR_MS;
     if (t <= 0 || t >= 1) return;
-    ctx.fillStyle = n % 3 === 0 ? '#ffe45c' : '#ffffff';
+    ctx.fillStyle = n % 3 === 0 ? COLOR.gold : COLOR.white;
     drawStar(ctx, star.x * size, star.y * size, star.size * size * Math.sin(t * Math.PI));
   });
   ctx.shadowBlur = 0;
@@ -110,10 +119,10 @@ export function drawStars(ctx: CanvasRenderingContext2D, size: number, effects: 
 export function sprinkle(places: number[]): Star[] {
   if (places.length === 0) return [];
   return Array.from({ length: STAR_COUNT }, () => {
-    const index = places[Math.floor(Math.random() * places.length)]!;
+    const index = pick(Math.random, places)!;
     return {
-      x: (index % COLS) + 0.2 + Math.random() * 0.6,
-      y: Math.floor(index / COLS) + 0.2 + Math.random() * 0.6,
+      x: columnOf(index) + 0.2 + Math.random() * 0.6,
+      y: rowOf(index) + 0.2 + Math.random() * 0.6,
       delay: Math.random() * STAR_SPREAD_MS,
       size: 0.2 + Math.random() * 0.25,
     };

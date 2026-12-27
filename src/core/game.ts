@@ -1,7 +1,15 @@
-import { collapse, findDoubles, heavierSide, turnBoard, turnCell, type Spin } from './board';
+import {
+  collapse,
+  findDoubles,
+  heavierSide,
+  indexAt,
+  turnBoard,
+  turnCell,
+  type Spin,
+} from './board';
 import * as C from './config';
 import { REPEAT_WINDOW, type LetterSource } from './letters';
-import { createRng, type Rng } from './rng';
+import { createRng, pick, type Rng } from './rng';
 import type { Board, Cell } from './types';
 import { findWords, type Found } from './words';
 
@@ -40,8 +48,7 @@ export interface Game {
   // Lower case; spelling it scores extra, turns the board and brings a longer one.
   keyword: string;
   keywordRng: Rng;
-  // Counts board turns.
-  boardTurns: number;
+  // A new object for every board turn.
   lastTurn: BoardTurn | null;
   // Settles which way the board turns when both halves weigh the same.
   turnRng: Rng;
@@ -59,37 +66,38 @@ export interface Game {
   fallMs: number;
   lockMs: number;
   lockResets: number;
-  lowestY: number;
 }
 
 export function createGame(seed: number, rules: Rules): Game {
-  const rng = createRng(seed);
   const keywordRng = createRng(~seed);
   // The keyword comes first, since it decides which letters may repeat.
-  const keyword = pickKeyword(rules, keywordRng, C.FIRST_KEYWORD_LENGTH, '');
-  const dealer = { rules, rng, keyword, recent: '' };
+  const dealer = {
+    rules,
+    rng: createRng(seed),
+    keyword: pickKeyword(rules, keywordRng, C.FIRST_KEYWORD_LENGTH, ''),
+    recent: '',
+  };
   const first = deal(dealer, []);
+  const next = deal(dealer, [first]);
   const game: Game = {
     ...dealer,
-    columnRng: createRng(seed ^ 0x5eed),
-    piece: { cell: first, x: 0, y: 0 },
-    next: deal(dealer, [first]),
+    next,
     keywordRng,
-    boardTurns: 0,
-    lastTurn: null,
+    columnRng: createRng(seed ^ 0x5eed),
     turnRng: createRng(seed ^ 0x7a11),
+    lastTurn: null,
     board: Array<Cell | null>(C.COLS * C.ROWS).fill(null),
-    pieceId: 1,
     score: 0,
     found: [],
+    // `enter` places the first square and starts its timers.
+    piece: { cell: first, x: 0, y: 0 },
+    pieceId: 0,
     over: false,
     fallMs: 0,
     lockMs: 0,
     lockResets: 0,
-    lowestY: 0,
   };
-  game.recent = dealer.recent;
-  game.piece.x = entryColumn(game) ?? 0;
+  enter(game, first);
   return game;
 }
 
@@ -103,12 +111,12 @@ function deal(
   return { letter, rotation: 0 };
 }
 
-// A keyword of the wanted length, or of the longest length below it, never the current one.
+// A keyword of the wanted length, or else the longest below it, never the current one.
 function pickKeyword(rules: Rules, rng: Rng, wanted: number, current: string): string {
   const { keywords } = rules;
   for (let length = wanted; length >= C.FIRST_KEYWORD_LENGTH; length--) {
     const choices = keywords.filter((w) => w.length === length && w !== current);
-    if (choices.length > 0) return choices[Math.floor(rng() * choices.length)]!;
+    if (choices.length > 0) return pick(rng, choices)!;
   }
   return current;
 }
@@ -116,11 +124,11 @@ function pickKeyword(rules: Rules, rng: Rng, wanted: number, current: string): s
 // A random column with room at the top, or null when the top row is full.
 function entryColumn(game: Game): number | null {
   const open = Array.from({ length: C.COLS }, (_, x) => x).filter((x) => !game.board[x]);
-  return open[Math.floor(game.columnRng() * open.length)] ?? null;
+  return pick(game.columnRng, open) ?? null;
 }
 
 function isFree(game: Game, x: number, y: number): boolean {
-  return x >= 0 && x < C.COLS && y >= 0 && y < C.ROWS && !game.board[y * C.COLS + x];
+  return x >= 0 && x < C.COLS && y >= 0 && y < C.ROWS && !game.board[indexAt(x, y)];
 }
 
 function isGrounded(game: Game): boolean {
@@ -141,7 +149,6 @@ function enter(game: Game, cell: Cell): void {
   game.fallMs = 0;
   game.lockMs = 0;
   game.lockResets = 0;
-  game.lowestY = 0;
   game.over = x === null;
 }
 
@@ -152,6 +159,16 @@ function dealNext(game: Game): void {
 }
 
 const copy = (board: Board): Board => board.map((cell) => cell && { ...cell });
+
+// A keyword hit brings the next keyword and turns the board toward its heavier half.
+function turnForKeyword(game: Game): void {
+  const length = Math.min(C.COLS, game.keyword.length + 1);
+  game.keyword = pickKeyword(game.rules, game.keywordRng, length, game.keyword);
+  const before = copy(game.board);
+  const spin = heavierSide(game.board) || (game.turnRng() < 0.5 ? 1 : -1);
+  turnBoard(game.board, spin);
+  game.lastTurn = { before, turned: copy(game.board), spin };
+}
 
 // Clears words and doubles until none remain, since each collapse may make another.
 function resolve(game: Game): void {
@@ -166,16 +183,7 @@ function resolve(game: Game): void {
       for (const i of cells) game.board[i] = null;
     }
     cleared.push(...found);
-    if (found.some((f) => f.hit)) {
-      const length = Math.min(C.COLS, game.keyword.length + 1);
-      game.keyword = pickKeyword(game.rules, game.keywordRng, length, game.keyword);
-      const before = copy(game.board);
-      // The heavier half tips downward.
-      const spin = heavierSide(game.board) || (game.turnRng() < 0.5 ? 1 : -1);
-      turnBoard(game.board, spin);
-      game.lastTurn = { before, turned: copy(game.board), spin };
-      game.boardTurns++;
-    }
+    if (found.some((f) => f.hit)) turnForKeyword(game);
     collapse(game.board);
   }
   if (cleared.length > 0) game.found = cleared;
@@ -183,7 +191,7 @@ function resolve(game: Game): void {
 
 function lock(game: Game): void {
   const { x, y, cell } = game.piece;
-  game.board[y * C.COLS + x] = cell;
+  game.board[indexAt(x, y)] = cell;
   resolve(game);
   dealNext(game);
 }
@@ -191,11 +199,9 @@ function lock(game: Game): void {
 function moveDown(game: Game): boolean {
   if (isGrounded(game)) return false;
   game.piece.y++;
-  if (game.piece.y > game.lowestY) {
-    game.lowestY = game.piece.y;
-    game.lockMs = 0;
-    game.lockResets = 0;
-  }
+  // Squares never move up, so each row is new and restarts the lock delay.
+  game.lockMs = 0;
+  game.lockResets = 0;
   return true;
 }
 
@@ -237,13 +243,18 @@ export function apply(game: Game, action: Action): void {
   }
 }
 
+// Advances gravity and the lock delay; time left after touching down counts to the delay.
 export function tick(game: Game, dt: number): void {
   if (game.over) return;
-  if (isGrounded(game)) {
-    game.lockMs += dt;
-    if (game.lockMs >= C.LOCK_DELAY_MS) lock(game);
-    return;
+  let waited = dt;
+  if (!isGrounded(game)) {
+    game.fallMs += dt;
+    while (game.fallMs >= C.GRAVITY_MS && moveDown(game)) game.fallMs -= C.GRAVITY_MS;
+    if (!isGrounded(game)) return;
+    waited = game.fallMs;
+    game.fallMs = 0;
   }
-  game.fallMs += dt;
-  while (game.fallMs >= C.GRAVITY_MS && moveDown(game)) game.fallMs -= C.GRAVITY_MS;
+  game.lockMs += waited;
+  // Time beyond the lock is dropped, so the next square starts afresh.
+  if (game.lockMs >= C.LOCK_DELAY_MS) lock(game);
 }

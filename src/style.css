@@ -3,6 +3,7 @@
   --ink: #000;
   --green: #00573f;
   --yellow: #ffc80a;
+  --shade: 0 40 29;
   font-family: Jost, sans-serif;
   color: var(--ink);
   background: var(--page);
@@ -49,7 +50,7 @@ dialog {
   user-select: text;
 }
 dialog h2:focus { outline: none; }
-dialog::backdrop { background: rgb(0 40 29 / 0.75); }
+dialog::backdrop { background: rgb(var(--shade) / 0.75); }
 dialog h3 { margin-top: 20px; }
 dialog p, dialog table { margin-top: 8px; }
 dialog table { border-collapse: collapse; }
@@ -59,8 +60,7 @@ dialog form { margin-top: 20px; text-align: right; }
 main { flex: 1; min-height: 0; display: flex; gap: 16px; }
 aside { width: 84px; display: flex; flex-direction: column; gap: 16px; }
 .slot { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.slot canvas { display: block; width: 56px; height: 56px; }
-.slot canvas { margin: 6px; }
+.slot canvas { display: block; width: 56px; height: 56px; margin: 6px; }
 dl { display: flex; flex-direction: column; gap: 8px; }
 #found { font-size: 0.85rem; white-space: pre-line; max-height: 7em; overflow: hidden; }
 dd { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -78,7 +78,7 @@ dd { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   padding: 16px;
   text-align: center;
   color: #fff;
-  background: rgb(0 40 29 / 0.88);
+  background: rgb(var(--shade) / 0.88);
   border-radius: 6px;
   font-size: 1.5rem;
 }
@@ -89,8 +89,7 @@ footer { font-size: 0.85rem; text-align: center; }
   main { flex-direction: column; gap: 8px; }
   aside { width: auto; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; }
   .slot { flex-direction: row; align-items: center; }
-  .slot canvas { width: 40px; height: 40px; }
-  .slot canvas { margin: 0; }
+  .slot canvas { width: 40px; height: 40px; margin: 0; }
   dl { flex-direction: row; gap: 12px; }
   dd { font-size: 1.2rem; }
   dt { font-size: 0.8rem; }

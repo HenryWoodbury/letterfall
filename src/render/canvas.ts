@@ -1,22 +1,15 @@
+import { columnOf, landingRows, rowOf } from '../core/board';
 import { COLS, ROWS } from '../core/config';
 import { faceOf, isUsable, turnsIntoLetter } from '../core/faces';
 import { landingY, type BoardTurn, type Game } from '../core/game';
 import type { Board, Cell } from '../core/types';
+import { ROTATE_MS, SLIDE_MS, type TurnFrame } from './animation';
 import { drawSmileys, drawStars, drawSweep, type Effects } from './effects';
+import { COLOR } from './palette';
 
 export const FONT = 'Jost';
 export const FONT_WEIGHT = 500;
 const FONT_SCALE = 0.68;
-
-const COLOR = {
-  board: '#00573f',
-  grid: '#0d654d',
-  tile: '#ffffff',
-  falling: '#ffc80a',
-  invalid: '#7db7ff',
-  ink: '#000000',
-  ghost: 'rgba(255, 255, 255, 0.55)',
-};
 
 // Matches the backing store to the CSS size and returns a context in CSS pixels.
 function prepare(canvas: HTMLCanvasElement, width: number, height: number) {
@@ -74,28 +67,21 @@ function drawTile(
   drawLetter(ctx, cell, x + size / 2, y + size / 2, size, lean);
 }
 
-const ROTATE_MS = 400;
-const SLIDE_MS = 250;
-
-// The row each square of a turned board falls to, by board index.
-function landingRows(board: Board): number[] {
-  const rows: number[] = [];
-  for (let x = 0; x < COLS; x++) {
-    let free = ROWS - 1;
-    for (let y = ROWS - 1; y >= 0; y--) {
-      if (board[y * COLS + x]) rows[y * COLS + x] = free--;
-    }
-  }
-  return rows;
+// Draws landed squares in the rows given; `lean` tilts those that never change letter.
+function drawLanded(
+  ctx: CanvasRenderingContext2D,
+  board: Board,
+  size: number,
+  row: (i: number) => number = rowOf,
+  lean = 0,
+) {
+  board.forEach((cell, i) => {
+    if (!cell) return;
+    const color = isUsable(cell) ? COLOR.white : COLOR.blue;
+    const tilt = turnsIntoLetter(cell.letter) ? 0 : lean;
+    drawTile(ctx, cell, columnOf(i) * size, row(i) * size, size, color, tilt);
+  });
 }
-
-// How long a turn takes to show; the slide is skipped when nothing has room to fall.
-export function turnDuration({ turned }: BoardTurn): number {
-  const falls = landingRows(turned).some((row, i) => row !== Math.floor(i / COLS));
-  return ROTATE_MS + (falls ? SLIDE_MS : 0);
-}
-
-const landedColor = (cell: Cell) => (isUsable(cell) ? COLOR.tile : COLOR.invalid);
 
 // Squares travel round with the board; only those that can change letter lean with it.
 function drawRotation(ctx: CanvasRenderingContext2D, turn: BoardTurn, size: number, t: number) {
@@ -108,37 +94,21 @@ function drawRotation(ctx: CanvasRenderingContext2D, turn: BoardTurn, size: numb
   ctx.rotate(angle);
   ctx.scale(scale, scale);
   ctx.translate(-middle, -middle);
-  turn.before.forEach((cell, i) => {
-    if (!cell) return;
-    const x = (i % COLS) * size;
-    const y = Math.floor(i / COLS) * size;
-    const lean = turnsIntoLetter(cell.letter) ? 0 : -angle;
-    drawTile(ctx, cell, x, y, size, landedColor(cell), lean);
-  });
+  drawLanded(ctx, turn.before, size, rowOf, -angle);
   ctx.restore();
 }
 
 function drawSlide(ctx: CanvasRenderingContext2D, board: Board, size: number, t: number) {
   const landing = landingRows(board);
-  board.forEach((cell, i) => {
-    if (!cell) return;
-    const from = Math.floor(i / COLS);
-    const row = from + (landing[i]! - from) * t * t;
-    drawTile(ctx, cell, (i % COLS) * size, row * size, size, landedColor(cell));
-  });
-}
-
-export interface TurnFrame {
-  turn: BoardTurn;
-  elapsed: number;
+  drawLanded(ctx, board, size, (i) => rowOf(i) + (landing[i]! - rowOf(i)) * t * t);
 }
 
 export function drawBoard(
   canvas: HTMLCanvasElement,
   game: Game,
   size: number,
-  effects: Effects | null = null,
-  turning: TurnFrame | null = null,
+  effects: Effects | null,
+  turning: TurnFrame | null,
 ) {
   const ctx = prepare(canvas, size * COLS, size * ROWS);
   ctx.fillStyle = COLOR.board;
@@ -157,11 +127,7 @@ export function drawBoard(
     if (elapsed < ROTATE_MS) drawRotation(ctx, turn, size, elapsed / ROTATE_MS);
     else drawSlide(ctx, turn.turned, size, (elapsed - ROTATE_MS) / SLIDE_MS);
   } else {
-    game.board.forEach((cell, i) => {
-      if (!cell) return;
-      const x = (i % COLS) * size;
-      drawTile(ctx, cell, x, Math.floor(i / COLS) * size, size, landedColor(cell));
-    });
+    drawLanded(ctx, game.board, size);
   }
   if (game.over) return;
 
@@ -174,11 +140,11 @@ export function drawBoard(
     ctx.roundRect(piece.x * size + 3, landingY(game) * size + 3, size - 6, size - 6, size * 0.1);
     ctx.stroke();
   }
-  const color = isUsable(piece.cell) ? COLOR.falling : COLOR.invalid;
+  const color = isUsable(piece.cell) ? COLOR.yellow : COLOR.blue;
   drawTile(ctx, piece.cell, piece.x * size, piece.y * size, size, color);
 }
 
 export function drawPreview(canvas: HTMLCanvasElement, cell: Cell, size: number) {
   const ctx = prepare(canvas, size, size);
-  drawTile(ctx, cell, 0, 0, size, COLOR.tile);
+  drawTile(ctx, cell, 0, 0, size, COLOR.white);
 }

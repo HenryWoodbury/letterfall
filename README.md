@@ -71,11 +71,12 @@ The game is played from the keyboard.
 | Path | Contents |
 |---|---|
 | `src/core` | Board and rules, with no browser code |
-| `src/render` | Canvas drawing and scoring effects |
+| `src/render` | Canvas drawing, animation timing and scoring effects |
 | `src/input` | Keyboard actions and auto-repeat |
 | `src/core/config.ts` | Board size, timing and scoring constants |
 | `src/core/letters.ts` | Alphabet and letter source |
 | `src/core/words.ts` | Word finding and scoring |
+| `src/core/faces.ts` | What each turned square reads as |
 | `src/dictionaries` | Word lists and their licences |
 | `scripts/build-words.mjs` | Regenerates the English word and keyword lists |
-| `src/core/faces.ts` | What each turned square reads as |
+| `tests` | Vitest suites and shared helpers |

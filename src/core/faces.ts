@@ -19,6 +19,8 @@ const READINGS: Record<string, Readings> = {
   L: ['L', null, '7', null],
 };
 
+const isLetter = (reading: string | null) => /^[A-Z]$/.test(reading ?? '');
+
 // The character a square counts as, or null when it reads as nothing at this turn.
 export function readingAt({ letter, rotation }: Cell): string | null {
   return (READINGS[letter] ?? [letter, null, null, null])[rotation];
@@ -27,12 +29,12 @@ export function readingAt({ letter, rotation }: Cell): string | null {
 // Whether some turn makes this another letter. A turned Q is an O.
 export function turnsIntoLetter(letter: string): boolean {
   if (letter === 'Q') return true;
-  return (READINGS[letter] ?? []).some((r) => r !== letter && /^[A-Z]$/.test(r ?? ''));
+  return READINGS[letter]?.some((r) => r !== letter && isLetter(r)) ?? false;
 }
 
 // Whether a square can be part of a word; numbers and unreadable turns cannot.
 export function isUsable(cell: Cell): boolean {
-  return /^[A-Z]$/.test(readingAt(cell) ?? '');
+  return isLetter(readingAt(cell));
 }
 
 export interface Face {

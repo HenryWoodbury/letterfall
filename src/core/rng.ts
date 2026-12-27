@@ -1,5 +1,9 @@
 export type Rng = () => number;
 
+// A random item, or undefined from an empty list; always draws one number.
+export const pick = <T>(rng: Rng, items: ArrayLike<T>): T | undefined =>
+  items[Math.floor(rng() * items.length)];
+
 // mulberry32: the same seed yields the same sequence in [0, 1).
 export function createRng(seed: number): Rng {
   let a = seed >>> 0;

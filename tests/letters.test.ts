@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { apply, createGame } from '../src/core/game';
-import { createRng } from '../src/core/rng';
+import { apply } from '../src/core/game';
 import { dealLetter, REPEAT_WINDOW, VOWELS } from '../src/core/letters';
+import { createRng } from '../src/core/rng';
+import { newGame, occupied } from './helpers';
 
 // Every letter a game deals, in order, from the opening two onward.
 const dealt = (count: number) => {
-  const game = createGame(3, { letters: dealLetter, words: new Set(), keywords: ['jay'] });
+  const game = newGame({ seed: 3, keywords: ['jay'] });
   const letters = [game.piece.cell.letter, game.next.letter];
   while (letters.length < count) {
     apply(game, 'hardDrop');
@@ -41,15 +42,11 @@ describe('letters', () => {
 
   it('keeps a single X in play unless the keyword has one', () => {
     const most = (keyword: string) => {
-      const rules = { letters: dealLetter, words: new Set<string>(), keywords: [keyword] };
-      const game = createGame(5, rules);
+      const game = newGame({ seed: 5, keywords: [keyword] });
       let count = 0;
       for (let i = 0; i < 5000; i++) {
         apply(game, 'hardDrop');
-        if (game.over || game.board.filter(Boolean).length > 60) {
-          game.board.fill(null);
-          game.over = false;
-        }
+        if (occupied(game) > 60) game.board.fill(null);
         const inPlay = [...game.board, game.piece.cell, game.next];
         count = Math.max(count, inPlay.filter((c) => c?.letter === 'X').length);
       }

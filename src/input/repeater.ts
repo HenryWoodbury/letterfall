@@ -13,14 +13,15 @@ interface Held {
 export function createRepeater(emit: (action: Action) => void) {
   let held: Held[] = [];
   const isSide = (a: Action) => a === 'left' || a === 'right';
+  const release = (key: string) => {
+    held = held.filter((h) => h.key !== key);
+  };
   return {
+    release,
     press(key: string, action: Action) {
-      held = held.filter((h) => h.key !== key);
+      release(key);
       held.push({ key, action, wait: action === 'softDrop' ? REPEAT_RATE_MS : REPEAT_DELAY_MS });
       emit(action);
-    },
-    release(key: string) {
-      held = held.filter((h) => h.key !== key);
     },
     clear() {
       held = [];
