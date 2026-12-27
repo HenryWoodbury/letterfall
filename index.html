@@ -11,10 +11,12 @@
     <header>
       <h1>letterfall</h1>
       <div class="actions">
+        <button id="open-help" type="button">Help</button>
         <button id="restart" type="button">Start over</button>
         <button id="pause" type="button">Pause</button>
       </div>
     </header>
+    <p class="keyword">Keyword <strong id="keyword"></strong></p>
     <main>
       <aside>
         <div class="slot">
@@ -23,8 +25,7 @@
         </div>
         <dl>
           <div><dt>Score</dt><dd id="score">0</dd></div>
-          <div><dt>Lines</dt><dd id="lines">0</dd></div>
-          <div><dt>Level</dt><dd id="level">1</dd></div>
+          <div><dt>Last words</dt><dd id="found"></dd></div>
         </dl>
       </aside>
       <div id="stage">
@@ -38,9 +39,51 @@
       </div>
     </main>
     <footer>
-      <p class="keys">← → move, ↓ soft drop, space hard drop, ↑ X Z turn, P pause</p>
-      <p class="touch">Drag to move, tap to turn, flick down to drop</p>
+      <p class="keys">← → move, ↓ soft drop, space hard drop, ↑ X Z turn, P pause, N start over, H help</p>
     </footer>
+    <dialog id="help" aria-labelledby="help-title">
+      <h2 id="help-title" tabindex="-1" autofocus>How to play</h2>
+      <p>Letters fall one at a time, each from a random column. Line them up to spell words, left to right or top to bottom. A word clears as soon as it appears, and the letters above fall.</p>
+
+      <h3>Keys</h3>
+      <table>
+        <tr><th>← →</th><td>Move</td></tr>
+        <tr><th>↓</th><td>Drop one row</td></tr>
+        <tr><th>Space</th><td>Drop to the bottom</td></tr>
+        <tr><th>↑ or X</th><td>Turn the falling letter clockwise</td></tr>
+        <tr><th>Z</th><td>Turn the falling letter counterclockwise</td></tr>
+        <tr><th>P or Esc</th><td>Pause</td></tr>
+        <tr><th>N</th><td>Start over</td></tr>
+        <tr><th>H</th><td>Open or close this help</td></tr>
+      </table>
+
+      <h3>Scoring</h3>
+      <p>Words need at least three letters. Three letters score 4 points, and each extra letter doubles that, up to 512 for ten.</p>
+      <p>The keyword above the board scores double. Keywords start at three letters and grow by one each time you spell one, up to ten. LETTERFALL scores 100 extra points.</p>
+
+      <p>A four-letter word brings out smiley faces and stars.</p>
+
+      <p>Each word you spell makes letters fall 10% faster, and makes vowels, common consonants (T, N, S, H, R, D, L) and the keyword's letters 10% more likely.</p>
+
+      <h3>The board turns</h3>
+      <p>Spelling the keyword turns the whole board a quarter turn clockwise, and the letters fall. M, W, N, Z, V, A and Q turn with the board. Other letters stay as they are.</p>
+
+      <h3>Turning letters</h3>
+      <p>A blue square holds a number or reads as nothing. It cannot be part of a word.</p>
+      <table>
+        <tr><th>M, W</th><td>Each turn clockwise goes M, E, W, 3 and back to M.</td></tr>
+        <tr><th>V, A</th><td>Half a turn swaps them.</td></tr>
+        <tr><th>N, Z</th><td>A quarter turn swaps them.</td></tr>
+        <tr><th>O, X</th><td>The same at every turn.</td></tr>
+        <tr><th>S, H, I</th><td>The same after half a turn.</td></tr>
+        <tr><th>E, L</th><td>Half a turn makes 3 and 7.</td></tr>
+        <tr><th>Q</th><td>Any turn makes it an O for good.</td></tr>
+        <tr><th>Others</th><td>Read only upright.</td></tr>
+      </table>
+      <p>Once a letter has landed, only a board turn can turn it, and only if it can become another letter.</p>
+
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,7 +1,8 @@
 import { COLS, ROWS } from '../core/config';
-import { faceOf, readingAt } from '../core/faces';
+import { faceOf, isUsable } from '../core/faces';
 import { landingY, type Game } from '../core/game';
 import type { Cell } from '../core/types';
+import { drawSmileys, drawStars, drawSweep, type Effects } from './effects';
 
 export const FONT = 'Jost';
 export const FONT_WEIGHT = 500;
@@ -65,17 +66,27 @@ function drawTile(
   drawLetter(ctx, cell, x + size / 2, y + size / 2, size);
 }
 
-export function drawBoard(canvas: HTMLCanvasElement, game: Game, size: number) {
+export function drawBoard(
+  canvas: HTMLCanvasElement,
+  game: Game,
+  size: number,
+  effects: Effects | null = null,
+) {
   const ctx = prepare(canvas, size * COLS, size * ROWS);
   ctx.fillStyle = COLOR.board;
   ctx.fillRect(0, 0, size * COLS, size * ROWS);
   ctx.fillStyle = COLOR.grid;
   for (let x = 1; x < COLS; x++) ctx.fillRect(x * size, 0, 1, size * ROWS);
   for (let y = 1; y < ROWS; y++) ctx.fillRect(0, y * size, size * COLS, 1);
+  if (effects) {
+    drawSweep(ctx, size, effects.elapsed);
+    drawSmileys(ctx, size, effects);
+    drawStars(ctx, size, effects);
+  }
 
   game.board.forEach((cell, i) => {
     if (cell) {
-      const color = readingAt(cell) ? COLOR.tile : COLOR.invalid;
+      const color = isUsable(cell) ? COLOR.tile : COLOR.invalid;
       drawTile(ctx, cell, (i % COLS) * size, Math.floor(i / COLS) * size, size, color);
     }
   });
@@ -87,7 +98,7 @@ export function drawBoard(canvas: HTMLCanvasElement, game: Game, size: number) {
   ctx.beginPath();
   ctx.roundRect(piece.x * size + 3, landingY(game) * size + 3, size - 6, size - 6, size * 0.1);
   ctx.stroke();
-  const color = readingAt(piece.cell) ? COLOR.falling : COLOR.invalid;
+  const color = isUsable(piece.cell) ? COLOR.falling : COLOR.invalid;
   drawTile(ctx, piece.cell, piece.x * size, piece.y * size, size, color);
 }
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, LOCK_DELAY_MS, MAX_LOCK_RESETS, ROWS, SPAWN_X } from '../src/core/config';
-import { apply, createGame, tick, type Game } from '../src/core/game';
-import { ALPHABET } from '../src/core/letters';
+import { COLS, LOCK_DELAY_MS, MAX_LOCK_RESETS, MIN_GRAVITY_MS, ROWS } from '../src/core/config';
+import { apply, createGame as create, gravityMs, tick, type Game } from '../src/core/game';
+import { ALPHABET, dealLetter } from '../src/core/letters';
 
+const createGame = (seed: number) =>
+  create(seed, { letters: dealLetter, words: new Set<string>(), keywords: [] });
 const at = (x: number, y: number) => y * COLS + x;
 const fill = (game: Game, x: number, y: number, letter = 'A') => {
   game.board[at(x, y)] = { letter, rotation: 0 };
@@ -31,45 +33,12 @@ describe('game', () => {
 
   it('turns both ways and keeps the turn after landing', () => {
     const game = createGame(1);
+    const { x } = game.piece;
+    game.piece.cell.letter = 'T';
     apply(game, 'rotateCcw');
     expect(game.piece.cell.rotation).toBe(3);
     apply(game, 'hardDrop');
-    expect(game.board[at(SPAWN_X, ROWS - 1)]?.rotation).toBe(3);
-  });
-
-  it('clears a full row and drops the squares above', () => {
-    const game = createGame(1);
-    for (let x = 0; x < COLS; x++) if (x !== SPAWN_X) fill(game, x, ROWS - 1);
-    fill(game, 0, ROWS - 2, 'Q');
-    apply(game, 'hardDrop');
-    expect(game.lines).toBe(1);
-    expect(game.board[at(0, ROWS - 1)]?.letter).toBe('Q');
-    expect(game.board.filter(Boolean)).toHaveLength(1);
-  });
-
-  it('keeps a full row that holds a square which is not a letter', () => {
-    const game = createGame(1);
-    for (let x = 0; x < COLS; x++) if (x !== SPAWN_X) fill(game, x, ROWS - 1, 'E');
-    game.board[at(0, ROWS - 1)] = { letter: 'E', rotation: 1 };
-    apply(game, 'hardDrop');
-    expect(game.lines).toBe(0);
-  });
-
-  it('clears a row of turned squares that all read as letters', () => {
-    const game = createGame(1);
-    for (let x = 0; x < COLS; x++) if (x !== SPAWN_X) fill(game, x, ROWS - 1, 'E');
-    game.board[at(0, ROWS - 1)] = { letter: 'S', rotation: 2 };
-    game.board[at(1, ROWS - 1)] = { letter: 'N', rotation: 1 };
-    apply(game, 'hardDrop');
-    expect(game.lines).toBe(1);
-  });
-
-  it('counts a number toward a full row', () => {
-    const game = createGame(1);
-    for (let x = 0; x < COLS; x++) if (x !== SPAWN_X) fill(game, x, ROWS - 1, 'E');
-    game.board[at(0, ROWS - 1)] = { letter: 'E', rotation: 2 };
-    apply(game, 'hardDrop');
-    expect(game.lines).toBe(1);
+    expect(game.board[at(x, ROWS - 1)]?.rotation).toBe(3);
   });
 
   it('locks after the delay', () => {
@@ -93,9 +62,37 @@ describe('game', () => {
     expect(turns).toBeLessThanOrEqual(MAX_LOCK_RESETS + 2);
   });
 
-  it('ends when the entry square is taken', () => {
+  it('falls 10% faster for each word spelled', () => {
     const game = createGame(1);
-    for (let i = 0; i < ROWS; i++) apply(game, 'hardDrop');
+    expect(gravityMs(game)).toBe(500);
+    game.wordCount = 2;
+    expect(gravityMs(game)).toBeCloseTo(500 / 1.1 ** 2);
+    game.wordCount = 1000;
+    expect(gravityMs(game)).toBe(MIN_GRAVITY_MS);
+  });
+
+  it('enters at random columns', () => {
+    const game = createGame(1);
+    const seen = new Set<number>();
+    for (let i = 0; i < 40; i++) {
+      seen.add(game.piece.x);
+      apply(game, 'hardDrop');
+    }
+    expect(seen.size).toBeGreaterThan(5);
+  });
+
+  it('turns a Q into an O for good', () => {
+    const game = createGame(1);
+    game.piece.cell.letter = 'Q';
+    apply(game, 'rotateCw');
+    apply(game, 'rotateCcw');
+    expect(game.piece.cell.letter).toBe('O');
+  });
+
+  it('ends when the top row is full', () => {
+    const game = createGame(1);
+    for (let i = 0; i < COLS * ROWS; i++) apply(game, 'hardDrop');
     expect(game.over).toBe(true);
+    expect(game.board.slice(0, COLS).every(Boolean)).toBe(true);
   });
 });

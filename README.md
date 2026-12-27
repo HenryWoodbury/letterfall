@@ -7,22 +7,33 @@ A falling-square web game. Every square carries a letter from A to Z, and some t
 ```sh
 npm install
 npm run dev              # local play
-npm run dev -- --host    # play from a phone on the same network
 npm test
 npm run build            # static site in dist/
 ```
 
 ## Rules
 
-- The board is 8 wide and 8 tall.
-- A full row clears when every square in it reads as a letter or number.
-- Turning a square can leave it reading as nothing. Those squares turn blue.
+- The board is 10 wide and 10 tall.
+- Words read left to right or top to bottom. A word clears as soon as a square lands, and only its letters clear. Squares above fall.
+- A word has at least three letters. Three score 4 points, and each further letter doubles the
+  score.
+- A keyword scores double. Keywords start at three letters and grow by one per hit, up to ten.
+- Spelling the keyword turns the board a quarter turn clockwise. M, W, N, Z, V, A and Q turn
+  with it; other squares keep their turn.
+- LETTERFALL scores 100 extra points.
+- Once a square lands, only a board turn turns it.
+- Each square enters at a random column that has room.
+- Turning a Q makes it an O for good.
+- Vowels (A, E, I, O, U) are dealt 20% more often than with equal odds.
+- Each word speeds the fall by 10%, up to 100 ms a row, and raises the odds of a vowel or a
+  common consonant (T, N, S, H, R, D, L) or a keyword letter by 10%, up to 80% of squares.
+- The longest word in a row or column scores first, then the longest on each side of it.
+- A square that holds a number or reads as nothing turns blue and breaks a word.
 - What a square reads as depends on its turn:
 
   | Letters | Reads |
   |---|---|
-  | M | Upright, as W at a half turn, and as 3 at 270° clockwise |
-  | W | Upright, as M at a half turn, and as 3 at 90° clockwise |
+  | M and W | Every turn: M, E, W, 3 clockwise from M |
   | V and A | Upright, and as each other at a half turn |
   | N and Z | Every turn, as each other at a quarter turn |
   | O and X | Every turn |
@@ -31,21 +42,24 @@ npm run build            # static site in dist/
   | L | Upright, and as 7 at a half turn |
   | All others | Upright only |
 
-- A landed square locks after 500 ms. Moves and turns restart the delay up to 15 times.
-- The level rises every 3 lines.
-- The game ends when the entry square is taken.
+- A falling square locks 500 ms after landing. Moves and turns restart the delay up to 15
+  times.
+- The game ends when the top row is full.
 
 ## Controls
 
-| Action | Keyboard | Touch |
-|---|---|---|
-| Move | ← → | Drag sideways |
-| Soft drop | ↓ | Drag down |
-| Hard drop | Space | Flick down |
-| Turn right | ↑ or X | Tap the right half |
-| Turn left | Z | Tap the left half |
-| Pause | P or Esc | Pause button |
-| Start over | Start over button | Start over button |
+The game is played from the keyboard.
+
+| Action | Keys |
+|---|---|
+| Move | ← → |
+| Soft drop | ↓ |
+| Hard drop | Space |
+| Turn the falling square right | ↑ or X |
+| Turn the falling square left | Z |
+| Pause | P or Esc |
+| Start over | N |
+| Help | H |
 
 `?seed=123` in the address replays the same letters in the same order.
 
@@ -54,9 +68,11 @@ npm run build            # static site in dist/
 | Path | Contents |
 |---|---|
 | `src/core` | Board and rules, with no browser code |
-| `src/render` | Canvas drawing |
-| `src/input` | Keyboard and touch, producing the same actions |
+| `src/render` | Canvas drawing and scoring effects |
+| `src/input` | Keyboard actions and auto-repeat |
 | `src/core/config.ts` | Board size, timing and scoring constants |
 | `src/core/letters.ts` | Alphabet and letter source |
-| `src/core/clears.ts` | Clear rule |
+| `src/core/words.ts` | Word finding and scoring |
+| `src/dictionaries` | Word lists and their licences |
+| `scripts/build-words.mjs` | Regenerates the English word and keyword lists |
 | `src/core/faces.ts` | What each turned square reads as |

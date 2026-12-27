@@ -12,7 +12,8 @@
   "devDependencies": {
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wordlist-english": "^1.2.1"
   },
   "dependencies": {
     "@fontsource/jost": "^6.0.0"
