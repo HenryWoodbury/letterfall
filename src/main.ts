@@ -9,6 +9,7 @@ import { KEY_ACTIONS, REPEATABLE } from './input/keys';
 import { createRepeater } from './input/repeater';
 import { createAnimation } from './render/animation';
 import { drawBoard, drawPreview, FONT, FONT_WEIGHT } from './render/canvas';
+import { createMouse } from './render/mouse';
 
 const MAX_FRAME_MS = 100;
 
@@ -26,6 +27,7 @@ const message = $('message');
 const resumeButton = $('resume');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const animation = createAnimation(() => reducedMotion.matches);
+const mouse = createMouse(Math.random);
 
 // ?seed=123 replays the same letters in the same order.
 const fixedSeed = new URLSearchParams(location.search).get('seed');
@@ -135,7 +137,8 @@ const setText = (el: HTMLElement, value: string) => {
 };
 
 function render() {
-  drawBoard(board, game, cellSize, animation.effects(game), animation.turn(game));
+  const critter = reducedMotion.matches ? null : mouse.pose();
+  drawBoard(board, game, cellSize, animation.effects(game), animation.turn(game), critter);
   drawPreview(next, game.next, next.clientWidth);
   setText(keywordLabel, game.keyword.toUpperCase());
   setText(scoreLabel, String(game.score));
@@ -146,7 +149,7 @@ function render() {
   setText(resumeButton, game.over ? 'Play again' : 'Resume');
 }
 
-// Gravity, key repeat and animation all take the same time step, and stop together.
+// Gravity, key repeat, animation and the mouse share one time step, and stop together.
 let last = 0;
 function frame(now: number) {
   const dt = Math.min(MAX_FRAME_MS, Math.max(0, now - last));
@@ -155,7 +158,10 @@ function frame(now: number) {
     animation.advance(dt);
     repeater.tick(dt);
     // Falling waits while the board turns; the keys still work.
-    if (!animation.turn(game)) tick(game, dt);
+    if (!animation.turn(game)) {
+      tick(game, dt);
+      mouse.advance(dt, game);
+    }
   }
   render();
   requestAnimationFrame(frame);

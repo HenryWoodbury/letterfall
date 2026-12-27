@@ -25,10 +25,12 @@ npm run build            # static site in dist/
 - Once a square lands, only a board turn turns it.
 - Each square enters at a random column that has room.
 - Turning a Q makes it an O for good.
+- A mouse runs along the stacks and dodges the squares. It has no effect on the game.
 - Vowels (A, E, I, O, U) are dealt 20% more often than with equal odds.
 - Within any ten letters in a row, only the keyword's letters can come up twice.
 - No letter comes twice in a row.
 - One X at most is in play, unless the keyword has an X.
+- No Q is dealt while a Q is in play, and no Z while any square reads Z.
 - The longest word in a row or column scores first, then the longest on each side of it.
 - A square that holds a number or reads as nothing turns blue and breaks a word.
 - Matching blue squares anywhere on the board vanish and score nothing: the same number, or
@@ -71,7 +73,7 @@ The game is played from the keyboard.
 | Path | Contents |
 |---|---|
 | `src/core` | Board and rules, with no browser code |
-| `src/render` | Canvas drawing, animation timing and scoring effects |
+| `src/render` | Canvas drawing, animation timing, scoring effects and the mouse |
 | `src/input` | Keyboard actions and auto-repeat |
 | `src/core/config.ts` | Board size, timing and scoring constants |
 | `src/core/letters.ts` | Alphabet and letter source |

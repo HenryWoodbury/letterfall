@@ -12,16 +12,23 @@ export const REPEAT_WINDOW = 10;
 // Never two of these in play at once, unless the keyword has them.
 export const ONE_AT_A_TIME = 'X';
 
-// `recent` holds the latest letters dealt, newest last; `inPlay` those not yet cleared.
+// Never dealt while one is in play, keyword or not.
+export const NEVER_PAIRED = 'QZ';
+
+// `recent` holds the latest letters dealt, newest last; `inPlay` what is in play reads.
 export type LetterSource = (rng: Rng, recent: string, keyword: string, inPlay?: string) => string;
 
 export const dealLetter: LetterSource = (rng, recent, keyword, inPlay = '') => {
   const exempt = keyword.toUpperCase();
   const blocked = recent.slice(-(REPEAT_WINDOW - 1));
-  const taken = (l: string) =>
-    blocked.includes(l) || (ONE_AT_A_TIME.includes(l) && inPlay.includes(l));
   const last = recent.slice(-1);
-  const free = [...ALPHABET].filter((l) => l !== last && (exempt.includes(l) || !taken(l)));
+  const held = (rule: string, l: string) => rule.includes(l) && inPlay.includes(l);
+  const free = [...ALPHABET].filter(
+    (l) =>
+      l !== last &&
+      !held(NEVER_PAIRED, l) &&
+      (exempt.includes(l) || !(blocked.includes(l) || held(ONE_AT_A_TIME, l))),
+  );
   const vowels = free.filter((l) => VOWELS.includes(l));
   const consonants = free.filter((l) => !VOWELS.includes(l));
   const pool = vowels.length > 0 && rng() < VOWEL_SHARE ? vowels : consonants;

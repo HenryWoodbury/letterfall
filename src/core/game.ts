@@ -8,6 +8,7 @@ import {
   type Spin,
 } from './board';
 import * as C from './config';
+import { readingAt } from './faces';
 import { REPEAT_WINDOW, type LetterSource } from './letters';
 import { createRng, pick, type Rng } from './rng';
 import type { Board, Cell } from './types';
@@ -105,7 +106,7 @@ function deal(
   dealer: Pick<Game, 'rules' | 'rng' | 'keyword' | 'recent'>,
   inPlay: (Cell | null)[],
 ): Cell {
-  const held = inPlay.map((cell) => cell?.letter ?? '').join('');
+  const held = inPlay.map((cell) => (cell && readingAt(cell)) ?? '').join('');
   const letter = dealer.rules.letters(dealer.rng, dealer.recent, dealer.keyword, held);
   dealer.recent = (dealer.recent + letter).slice(-(REPEAT_WINDOW - 1));
   return { letter, rotation: 0 };

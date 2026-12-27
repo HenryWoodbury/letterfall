@@ -5,6 +5,7 @@ import { landingY, type BoardTurn, type Game } from '../core/game';
 import type { Board, Cell } from '../core/types';
 import { ROTATE_MS, SLIDE_MS, type TurnFrame } from './animation';
 import { drawSmileys, drawStars, drawSweep, type Effects } from './effects';
+import { drawMouse, type MousePose } from './mouse';
 import { COLOR } from './palette';
 
 export const FONT = 'Jost';
@@ -103,12 +104,32 @@ function drawSlide(ctx: CanvasRenderingContext2D, board: Board, size: number, t:
   drawLanded(ctx, board, size, (i) => rowOf(i) + (landing[i]! - rowOf(i)) * t * t);
 }
 
+function drawFalling(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  size: number,
+  settled: boolean,
+) {
+  const { piece } = game;
+  // The landing outline waits until the board has settled.
+  if (settled) {
+    ctx.strokeStyle = COLOR.ghost;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(piece.x * size + 3, landingY(game) * size + 3, size - 6, size - 6, size * 0.1);
+    ctx.stroke();
+  }
+  const color = isUsable(piece.cell) ? COLOR.yellow : COLOR.blue;
+  drawTile(ctx, piece.cell, piece.x * size, piece.y * size, size, color);
+}
+
 export function drawBoard(
   canvas: HTMLCanvasElement,
   game: Game,
   size: number,
   effects: Effects | null,
   turning: TurnFrame | null,
+  mouse: MousePose | null,
 ) {
   const ctx = prepare(canvas, size * COLS, size * ROWS);
   ctx.fillStyle = COLOR.board;
@@ -129,19 +150,9 @@ export function drawBoard(
   } else {
     drawLanded(ctx, game.board, size);
   }
-  if (game.over) return;
-
-  const { piece } = game;
-  // The landing outline waits until the board has settled.
-  if (!turning) {
-    ctx.strokeStyle = COLOR.ghost;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.roundRect(piece.x * size + 3, landingY(game) * size + 3, size - 6, size - 6, size * 0.1);
-    ctx.stroke();
-  }
-  const color = isUsable(piece.cell) ? COLOR.yellow : COLOR.blue;
-  drawTile(ctx, piece.cell, piece.x * size, piece.y * size, size, color);
+  if (!game.over) drawFalling(ctx, game, size, !turning);
+  // Its footing is on the move during a turn, so the mouse sits that out.
+  if (mouse && !turning) drawMouse(ctx, mouse, size);
 }
 
 export function drawPreview(canvas: HTMLCanvasElement, cell: Cell, size: number) {

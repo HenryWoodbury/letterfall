@@ -9,4 +9,6 @@ export const COLOR = {
   ghost: 'rgba(255, 255, 255, 0.55)',
   gold: '#ffe45c',
   glow: '#fff3a0',
+  fur: '#cfd3da',
+  pink: '#ff9db5',
 };
