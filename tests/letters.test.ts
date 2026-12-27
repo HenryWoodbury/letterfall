@@ -1,38 +1,66 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ALPHABET,
-  COMMON_CONSONANTS,
-  dealLetter,
-  MAX_USEFUL_SHARE,
-  VOWELS,
-} from '../src/core/letters';
+import { apply, createGame } from '../src/core/game';
 import { createRng } from '../src/core/rng';
+import { dealLetter, REPEAT_WINDOW, VOWELS } from '../src/core/letters';
 
-const deal = (boost: number, extra = '') => {
-  const rng = createRng(1);
-  return Array.from({ length: 100_000 }, () => dealLetter(rng, boost, extra));
+// Every letter a game deals, in order, from the opening two onward.
+const dealt = (count: number) => {
+  const game = createGame(3, { letters: dealLetter, words: new Set(), keywords: ['jay'] });
+  const letters = [game.piece.cell.letter, game.next.letter];
+  while (letters.length < count) {
+    apply(game, 'hardDrop');
+    game.board.fill(null);
+    letters.push(game.next.letter);
+  }
+  return letters;
 };
-const share = (dealt: string[], pool: string) =>
-  dealt.filter((l) => pool.includes(l)).length / dealt.length;
+
+const windows = (letters: string[]) =>
+  letters.map((_, i) => letters.slice(i, i + REPEAT_WINDOW));
+const repeats = (run: string[]) => run.filter((l, i) => run.indexOf(l) !== i);
 
 describe('letters', () => {
-  it('deals every letter, with vowels 20% above equal odds', () => {
-    const dealt = deal(1);
-    expect(new Set(dealt).size).toBe(ALPHABET.length);
-    expect(share(dealt, VOWELS)).toBeCloseTo((5 / 26) * 1.2, 2);
+  const letters = dealt(20_000);
+
+  it('repeats no letter within ten squares unless the keyword has it', () => {
+    const others = windows(letters).flatMap(repeats).filter((l) => !'JAY'.includes(l));
+    expect(others).toEqual([]);
   });
 
-  it('deals useful letters more often with a boost, up to a ceiling', () => {
-    const useful = VOWELS + COMMON_CONSONANTS;
-    expect(share(deal(1.05), useful)).toBeCloseTo(share(deal(1), useful) * 1.05, 2);
-    expect(share(deal(10), useful)).toBeCloseTo(MAX_USEFUL_SHARE, 2);
-    expect(new Set(deal(10)).size).toBe(ALPHABET.length);
+  it('lets keyword letters repeat', () => {
+    const repeated = new Set(windows(letters).flatMap(repeats));
+    expect([...repeated].sort()).toEqual(['A', 'J', 'Y']);
   });
 
-  it('boosts the keyword letters too', () => {
-    const before = share(deal(1, 'quiz'), 'QZ');
-    const after = share(deal(1.2, 'quiz'), 'QZ');
-    expect(after / before).toBeCloseTo(1.2, 1);
-    expect(share(deal(1.2), 'QZ')).toBeLessThan(share(deal(1), 'QZ'));
+  it('never deals the same letter twice in a row, keyword or not', () => {
+    const rng = createRng(7);
+    let recent = '';
+    for (let i = 0; i < 5000; i++) recent += dealLetter(rng, recent, 'jazz');
+    expect(recent).not.toMatch(/(.)\1/);
+  });
+
+  it('keeps a single X in play unless the keyword has one', () => {
+    const most = (keyword: string) => {
+      const rules = { letters: dealLetter, words: new Set<string>(), keywords: [keyword] };
+      const game = createGame(5, rules);
+      let count = 0;
+      for (let i = 0; i < 5000; i++) {
+        apply(game, 'hardDrop');
+        if (game.over || game.board.filter(Boolean).length > 60) {
+          game.board.fill(null);
+          game.over = false;
+        }
+        const inPlay = [...game.board, game.piece.cell, game.next];
+        count = Math.max(count, inPlay.filter((c) => c?.letter === 'X').length);
+      }
+      return count;
+    };
+    expect(most('jay')).toBe(1);
+    expect(most('box')).toBeGreaterThan(1);
+  });
+
+  it('keeps vowels about 20% above equal odds', () => {
+    const share = letters.filter((l) => VOWELS.includes(l)).length / letters.length;
+    expect(Math.abs(share - (5 / 26) * 1.2)).toBeLessThan(0.015);
   });
 });

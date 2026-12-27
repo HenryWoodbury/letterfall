@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, LOCK_DELAY_MS, MAX_LOCK_RESETS, MIN_GRAVITY_MS, ROWS } from '../src/core/config';
-import { apply, createGame as create, gravityMs, tick, type Game } from '../src/core/game';
+import { COLS, LOCK_DELAY_MS, MAX_LOCK_RESETS, ROWS } from '../src/core/config';
+import { apply, createGame as create, tick, type Game } from '../src/core/game';
 import { ALPHABET, dealLetter } from '../src/core/letters';
 
 const createGame = (seed: number) =>
@@ -60,15 +60,6 @@ describe('game', () => {
       turns++;
     }
     expect(turns).toBeLessThanOrEqual(MAX_LOCK_RESETS + 2);
-  });
-
-  it('falls 10% faster for each word spelled', () => {
-    const game = createGame(1);
-    expect(gravityMs(game)).toBe(500);
-    game.wordCount = 2;
-    expect(gravityMs(game)).toBeCloseTo(500 / 1.1 ** 2);
-    game.wordCount = 1000;
-    expect(gravityMs(game)).toBe(MIN_GRAVITY_MS);
   });
 
   it('enters at random columns', () => {

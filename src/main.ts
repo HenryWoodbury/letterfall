@@ -7,7 +7,7 @@ import { dealLetter } from './core/letters';
 import { english, englishKeywords } from './dictionaries/english';
 import { KEY_ACTIONS, REPEATABLE } from './input/keys';
 import { createRepeater } from './input/repeater';
-import { drawBoard, drawPreview, FONT, FONT_WEIGHT } from './render/canvas';
+import { drawBoard, drawPreview, FONT, FONT_WEIGHT, turnDuration, type TurnFrame } from './render/canvas';
 import { EFFECT_MS, scatter, sprinkle, type Effects, type Star } from './render/effects';
 
 const MAX_FRAME_MS = 100;
@@ -27,6 +27,8 @@ const newGame = () => createGame(fixedSeed === null ? Date.now() : Number(fixedS
 let game = newGame();
 let paused = false;
 let shownTurns = 0;
+let turnStart = -Infinity;
+let turnPieceId = 0;
 let shownFound: unknown = null;
 let flashStart = -Infinity;
 let smileys: number[] = [];
@@ -47,6 +49,7 @@ function setPaused(value: boolean) {
 function restart() {
   game = newGame();
   shownTurns = 0;
+  turnStart = -Infinity;
   setPaused(false);
 }
 
@@ -128,15 +131,18 @@ const setText = (el: HTMLElement, value: string) => {
   if (el.textContent !== value) el.textContent = value;
 };
 
-// The new layout swings in from where the old one lay, without holding up input.
-function animateTurn() {
-  if (game.boardTurns === shownTurns) return;
-  shownTurns = game.boardTurns;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  board.animate([{ transform: 'rotate(-90deg)' }, { transform: 'none' }], {
-    duration: 400,
-    easing: 'ease-in-out',
-  });
+// The board turn being shown, if any. Landing another square ends it at once.
+function currentTurn(now: number): TurnFrame | null {
+  if (game.boardTurns !== shownTurns) {
+    shownTurns = game.boardTurns;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    turnStart = still ? -Infinity : now;
+    turnPieceId = game.pieceId;
+  }
+  const turn = game.lastTurn;
+  const elapsed = now - turnStart;
+  if (!turn || game.pieceId !== turnPieceId || elapsed >= turnDuration(turn)) return null;
+  return { turn, elapsed };
 }
 
 // The celebration for the latest scoring move; a newer word restarts it.
@@ -155,8 +161,8 @@ function currentEffects(now: number): Effects | null {
 }
 
 function render() {
-  animateTurn();
-  drawBoard(board, game, cellSize, currentEffects(performance.now()));
+  const now = performance.now();
+  drawBoard(board, game, cellSize, currentEffects(now), currentTurn(now));
   drawPreview(next, game.next, next.clientWidth);
   setText($('keyword'), game.keyword.toUpperCase());
   setText($('score'), String(game.score));
@@ -173,7 +179,8 @@ function frame(now: number) {
   last = now;
   if (!paused) {
     repeater.tick(dt);
-    tick(game, dt);
+    // Falling waits while the board turns; the keys still work.
+    if (!currentTurn(performance.now())) tick(game, dt);
   }
   render();
   requestAnimationFrame(frame);

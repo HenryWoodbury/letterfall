@@ -17,28 +17,31 @@ npm run build            # static site in dist/
 - Words read left to right or top to bottom. A word clears as soon as a square lands, and only its letters clear. Squares above fall.
 - A word has at least three letters. Three score 4 points, and each further letter doubles the
   score.
-- A keyword scores double. Keywords start at three letters and grow by one per hit, up to ten.
-- Spelling the keyword turns the board a quarter turn clockwise. M, W, N, Z, V, A and Q turn
+- Any word containing the keyword counts as spelling it and scores double. Keywords start at three letters and grow by one per hit, up to ten.
+- Spelling the keyword turns the board a quarter turn. The half with more squares tips downward
+  (right: clockwise, left: counterclockwise), and an even split is a coin flip. M, E, W, N, Z, V, A and Q turn
   with it; other squares keep their turn.
 - LETTERFALL scores 100 extra points.
 - Once a square lands, only a board turn turns it.
 - Each square enters at a random column that has room.
 - Turning a Q makes it an O for good.
 - Vowels (A, E, I, O, U) are dealt 20% more often than with equal odds.
-- Each word speeds the fall by 10%, up to 100 ms a row, and raises the odds of a vowel or a
-  common consonant (T, N, S, H, R, D, L) or a keyword letter by 10%, up to 80% of squares.
+- Within any ten letters in a row, only the keyword's letters can come up twice.
+- No letter comes twice in a row.
+- One X at most is in play, unless the keyword has an X.
 - The longest word in a row or column scores first, then the longest on each side of it.
 - A square that holds a number or reads as nothing turns blue and breaks a word.
+- Matching blue squares anywhere on the board vanish and score nothing: the same number, or
+  the same letter at any turn. A blue A and a blue V also match each other.
 - What a square reads as depends on its turn:
 
   | Letters | Reads |
   |---|---|
-  | M and W | Every turn: M, E, W, 3 clockwise from M |
+  | M, E and W | Every turn: M, E, W, 3 clockwise from M |
   | V and A | Upright, and as each other at a half turn |
   | N and Z | Every turn, as each other at a quarter turn |
   | O and X | Every turn |
   | S, H and I | Upright and at a half turn |
-  | E | Upright, and as 3 at a half turn |
   | L | Upright, and as 7 at a half turn |
   | All others | Upright only |
 

@@ -12,6 +12,8 @@ export interface Found {
   word: string;
   points: number;
   cells: number[];
+  // The word contains the keyword.
+  hit: boolean;
 }
 
 // Three letters score 4, and each further letter doubles it.
@@ -22,10 +24,10 @@ const BONUSES = new Map([['letterfall', LETTERFALL_BONUS]]);
 // The points and spelling for a run of letters, or null.
 function match(read: string, words: ReadonlySet<string>, keyword: string) {
   const bonus = BONUSES.get(read);
-  const isKeyword = read === keyword;
-  if (bonus === undefined && !isKeyword && !words.has(read)) return null;
-  const points = wordScore(read.length) * (isKeyword ? KEYWORD_MULTIPLIER : 1) + (bonus ?? 0);
-  return { word: read.toUpperCase(), points };
+  if (bonus === undefined && read !== keyword && !words.has(read)) return null;
+  const hit = keyword !== '' && read.includes(keyword);
+  const points = wordScore(read.length) * (hit ? KEYWORD_MULTIPLIER : 1) + (bonus ?? 0);
+  return { word: read.toUpperCase(), points, hit };
 }
 
 // Takes the longest word in the line, then the longest on each side of it.
@@ -40,14 +42,14 @@ function longestInLine(
     .join('');
   const search = (from: number, to: number): Found[] => {
     for (let length = to - from; length >= MIN_WORD_LENGTH; length--) {
-      let best: { start: number; word: string; points: number } | null = null;
+      let best: { start: number; word: string; points: number; hit: boolean } | null = null;
       for (let start = from; start + length <= to; start++) {
-        const hit = match(text.slice(start, start + length), words, keyword);
-        if (hit && (!best || hit.points > best.points)) best = { start, ...hit };
+        const candidate = match(text.slice(start, start + length), words, keyword);
+        if (candidate && (!best || candidate.points > best.points)) best = { start, ...candidate };
       }
       if (!best) continue;
-      const { start, word, points } = best;
-      const found = { word, points, cells: line.slice(start, start + length) };
+      const { start, word, points, hit } = best;
+      const found = { word, points, hit, cells: line.slice(start, start + length) };
       return [...search(from, start), found, ...search(start + length, to)];
     }
     return [];

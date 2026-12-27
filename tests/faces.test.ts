@@ -12,7 +12,7 @@ describe('faces', () => {
   it('lists what each special letter reads as', () => {
     const table = {
       M: 'MEW3', W: 'W3ME', V: 'V-A-', A: 'A-V-', N: 'NZNZ', Z: 'ZNZN',
-      O: 'OOOO', X: 'XXXX', S: 'S-S-', H: 'H-H-', I: 'I-I-', E: 'E-3-', L: 'L-7-',
+      O: 'OOOO', X: 'XXXX', S: 'S-S-', H: 'H-H-', I: 'I-I-', E: 'EW3M', L: 'L-7-',
     };
     for (const [letter, expected] of Object.entries(table)) {
       expect(readings(letter)).toBe(expected);

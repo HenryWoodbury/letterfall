@@ -15,7 +15,7 @@ const READINGS: Record<string, Readings> = {
   S: ['S', null, 'S', null],
   H: ['H', null, 'H', null],
   I: ['I', null, 'I', null],
-  E: ['E', null, '3', null],
+  E: ['E', 'W', '3', 'M'],
   L: ['L', null, '7', null],
 };
 
